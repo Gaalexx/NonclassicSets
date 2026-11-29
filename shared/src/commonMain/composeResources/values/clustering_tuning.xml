@@ -1,0 +1,16 @@
+<resources>
+    <string name="tuning_criterion">Критерий отбора</string>
+    <string name="tuning_length">Длина среза l</string>
+    <string name="tuning_weighted_length">√(l · m)</string>
+    <string name="tuning_position">Как вычислять m</string>
+    <string name="tuning_left">Левая граница A</string>
+    <string name="tuning_midpoint">Середина (A + B)/2</string>
+    <string name="tuning_right">Правая граница B</string>
+    <string name="tuning_geometric">Среднее геом. √(A · B)</string>
+    <string name="tuning_direction">Условие отбора</string>
+    <string name="tuning_greater">Больше порога</string>
+    <string name="tuning_less">Меньше порога</string>
+    <string name="tuning_alpha2">Доля максимума α₂</string>
+    <string name="tuning_invalid_alpha2">Введите число от 0 до 1.</string>
+    <string name="tuning_apply">Получить подмножество</string>
+</resources>

@@ -1,27 +1,25 @@
 package com.project.nonclassicsets.presentation.shared.chart
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.dp
-import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
-import com.patrykandpatrick.vico.compose.cartesian.VicoScrollState
-import com.patrykandpatrick.vico.compose.cartesian.VicoZoomState
-import com.patrykandpatrick.vico.compose.cartesian.axis.BaseAxis
-import com.patrykandpatrick.vico.compose.cartesian.axis.VerticalAxis
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianChartModel
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianLayerRangeProvider
-import com.patrykandpatrick.vico.compose.cartesian.data.CartesianValueFormatter
-import com.patrykandpatrick.vico.compose.cartesian.data.LineCartesianLayerModel
-import com.patrykandpatrick.vico.compose.cartesian.layer.LineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.layer.rememberLineCartesianLayer
-import com.patrykandpatrick.vico.compose.cartesian.rememberCartesianChart
-import com.patrykandpatrick.vico.compose.common.Fill
 import com.project.nonclassicsets.domain.model.AlphaCut
 import com.project.nonclassicsets.presentation.shared.format
-import kotlin.math.roundToInt
 
 val AlphaCutsBoundsWidth = 124.dp
 
@@ -33,70 +31,41 @@ data class AlphaCutBar(
 )
 
 @Composable
-fun AlphaCutsChart(
+fun AlphaCutRow(
+    bar: AlphaCutBar,
+    viewport: ChartViewport,
     modifier: Modifier = Modifier,
-    bars: List<AlphaCutBar>,
-    scale: ChartScale,
-    scrollState: VicoScrollState,
-    zoomState: VicoZoomState,
 ) {
-    val rows = bars.size
-    val model = remember(bars) {
-        CartesianChartModel(
-            LineCartesianLayerModel.build {
-                bars.forEachIndexed { index, bar ->
-                    series(x = listOf(bar.cut.left, bar.cut.right), y = listOf(rows - index, rows - index))
+    Row(
+        modifier = modifier.fillMaxWidth().heightIn(min = 28.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+                if (size.width <= ChartStartAxisWidth.toPx()) return@Canvas
+                val plot = viewport.projection(size.width, ChartStartAxisWidth.toPx(), layoutDirection)
+                val a = plot.pixelAt(bar.cut.left, size.width)
+                val b = plot.pixelAt(bar.cut.right, size.width)
+                clipRect(left = plot.leftFraction * size.width, right = plot.rightFraction * size.width) {
+                    if (a == b) {
+                        drawCircle(bar.color, radius = 2.dp.toPx(), center = Offset(a, center.y))
+                    } else {
+                        drawLine(bar.color, Offset(a, center.y), Offset(b, center.y), strokeWidth = 4.dp.toPx())
+                    }
                 }
             }
-        )
-    }
-    val lines = remember(bars) {
-        bars.map { bar ->
-            LineCartesianLayer.Line(
-                fill = LineCartesianLayer.LineFill.single(Fill(bar.color)),
-                stroke = LineCartesianLayer.LineStroke.Continuous(thickness = 4.dp)
+            Text(
+                text = bar.label,
+                modifier = Modifier.width(ChartStartAxisWidth),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        Text(
+            text = bar.cut.format(),
+            modifier = Modifier.width(AlphaCutsBoundsWidth).padding(start = 4.dp, end = 12.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
-    val rowPlacer = VerticalAxis.ItemPlacer.step({ 1.0 })
-
-    CartesianChartHost(
-        chart = rememberCartesianChart(
-            rememberLineCartesianLayer(
-                lineProvider = LineCartesianLayer.LineProvider.series(lines),
-                rangeProvider = CartesianLayerRangeProvider.fixed(
-                    minX = scale.xMin,
-                    maxX = scale.xMax,
-                    minY = 1.0,
-                    maxY = rows.toDouble().coerceAtLeast(2.0)
-                )
-            ),
-            startAxis = VerticalAxis.rememberStart(
-                line = null,
-                tick = null,
-                guideline = null,
-                valueFormatter = CartesianValueFormatter { _, value, _ ->
-                    bars.getOrNull(rows - value.roundToInt())?.label ?: "–"
-                },
-                itemPlacer = rowPlacer,
-                size = BaseAxis.Size.Fixed(ChartStartAxisWidth)
-            ),
-            endAxis = VerticalAxis.rememberEnd(
-                line = null,
-                tick = null,
-                guideline = null,
-                valueFormatter = CartesianValueFormatter { _, value, _ ->
-                    bars.getOrNull(rows - value.roundToInt())?.cut?.format() ?: "–"
-                },
-                itemPlacer = rowPlacer,
-                size = BaseAxis.Size.Fixed(AlphaCutsBoundsWidth)
-            ),
-            getXStep = { _ -> scale.tickStep }
-        ),
-        model = model,
-        modifier = modifier,
-        scrollState = scrollState,
-        zoomState = zoomState,
-        chartAreaHeight = 24.dp * rows.coerceAtLeast(2)
-    )
 }

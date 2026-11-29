@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
@@ -42,11 +43,13 @@ fun MembershipChart(
     chartAreaHeight: Dp = 344.dp,
     scrollState: VicoScrollState = rememberVicoScrollState(scrollEnabled = false),
     zoomState: VicoZoomState = rememberVicoZoomState(zoomEnabled = false, initialZoom = Zoom.Content),
+    viewport: ChartViewport? = null,
 ) {
-    val model = remember(curves, scale) {
+    val plottedCurves = curves.ifEmpty { EmptyChartSeries }
+    val model = remember(plottedCurves, scale) {
         CartesianChartModel(
             LineCartesianLayerModel.build {
-                curves.forEach { curve ->
+                plottedCurves.forEach { curve ->
                     series(
                         x = List(curve.values.size) { scale.xAt(it, curve.values.size) },
                         y = curve.values
@@ -55,8 +58,8 @@ fun MembershipChart(
             }
         )
     }
-    val lines = remember(curves, curveWidth) {
-        curves.map { curve ->
+    val lines = remember(plottedCurves, curveWidth) {
+        plottedCurves.map { curve ->
             LineCartesianLayer.Line(
                 fill = LineCartesianLayer.LineFill.single(Fill(curve.color)),
                 stroke = if (curve.dashed) {
@@ -100,8 +103,8 @@ fun MembershipChart(
                 valueFormatter = CartesianValueFormatter { _, value, _ -> value.formatDecimal(4) },
                 itemPlacer = HorizontalAxis.ItemPlacer.aligned(shiftExtremeLabels = true)
             ),
-            decorations = if (alpha != null) listOf(alphaLine) else emptyList(),
-            getXStep = { _ -> scale.tickStep }
+            decorations = listOfNotNull(alphaLine.takeIf { alpha != null }, viewport),
+            getXStep = { _, _, _ -> scale.tickStep }
         ),
         model = model,
         modifier = modifier,
@@ -110,3 +113,5 @@ fun MembershipChart(
         chartAreaHeight = chartAreaHeight
     )
 }
+
+private val EmptyChartSeries = listOf(ChartCurve(values = listOf(0.0, 0.0), color = Color.Transparent))

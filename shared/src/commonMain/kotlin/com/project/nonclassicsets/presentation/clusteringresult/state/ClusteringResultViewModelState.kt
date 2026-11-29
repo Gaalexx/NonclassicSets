@@ -12,6 +12,8 @@ data class ResultRow(
     val dashed: Boolean
 )
 
+internal fun List<ResultRow>.inPlotOrder(): List<ResultRow> = sortedBy { it.dashed }
+
 @Immutable
 data class ResultCurve(
     val clusterNumber: Int,
@@ -26,4 +28,7 @@ data class ClusteringResultViewModelState(
     val curves: List<ResultCurve> = emptyList(),
     val scale: ChartScale? = null,
     val isLoading: Boolean = true
-)
+) {
+    internal fun curvesByQuantityId(): Map<String, ResultCurve> =
+        rows.inPlotOrder().zip(curves) { row, curve -> row.row.quantity.id to curve }.toMap()
+}

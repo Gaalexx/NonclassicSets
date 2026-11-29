@@ -8,6 +8,7 @@ import com.project.nonclassicsets.domain.repository.FuzzySetRepository
 import com.project.nonclassicsets.presentation.clusteringresult.state.ClusteringResultViewModelState
 import com.project.nonclassicsets.presentation.clusteringresult.state.ResultCurve
 import com.project.nonclassicsets.presentation.clusteringresult.state.ResultRow
+import com.project.nonclassicsets.presentation.clusteringresult.state.inPlotOrder
 import com.project.nonclassicsets.presentation.shared.chart.ZOOMABLE_CURVE_POINTS
 import com.project.nonclassicsets.presentation.shared.chart.chartScaleBetween
 import dev.zacsweers.metro.AppScope
@@ -72,7 +73,7 @@ class ClusteringResultViewModel(
         )
 
         val curves = coroutineScope {
-            rows.map { row ->
+            rows.inPlotOrder().map { row ->
                 async {
                     ResultCurve(
                         clusterNumber = row.clusterNumber,
@@ -86,7 +87,7 @@ class ClusteringResultViewModel(
         _state.update {
             it.copy(
                 rows = rows,
-                curves = curves.sortedBy { curve -> curve.dashed },
+                curves = curves,
                 scale = scale,
                 isLoading = false
             )

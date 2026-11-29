@@ -53,9 +53,16 @@
     <string name="error_clustering">Не удалось выполнить кластеризацию.</string>
 
     <string name="result_title">Результат кластеризации</string>
-    <string name="alpha_cuts">α-срезы</string>
+    <string name="alpha_cuts">Альфа-срезы</string>
+    <string name="result_cuts_at_level">α-срезы кластеров при α₁ = %1$s</string>
+    <string name="result_alpha_line">α₁ = %1$s</string>
+    <string name="result_tuning_mode">Тонкая настройка распределений</string>
+    <string name="result_all_curves">Все распределения</string>
+    <string name="result_selected_curves">После отбора</string>
+    <string name="result_selection_count">Осталось %1$d из %2$d</string>
+    <string name="result_selection_empty">Ни одна величина не прошла отбор</string>
     <string name="summary">Сводка</string>
-    <string name="summary_alpha">Уровень α</string>
+    <string name="summary_alpha">Уровень α₁</string>
     <string name="summary_epsilon">Порог ε</string>
     <string name="summary_count">Число кластеров</string>
     <string name="clusters_composition">Состав кластеров</string>
