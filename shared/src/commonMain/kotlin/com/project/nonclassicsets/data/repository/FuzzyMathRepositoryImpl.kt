@@ -7,8 +7,10 @@ import com.gaalex.mathcore.clusterization.IntervalClusterer
 import com.gaalex.mathcore.fuzzy.AlphaLevelFuzzyValue
 import com.gaalex.mathcore.fuzzy.FisherFuzzyValue
 import com.gaalex.mathcore.fuzzy.FisherParameters
+import com.gaalex.mathcore.fuzzy.FuzzySet
 import com.gaalex.mathcore.fuzzy.FuzzyValue
 import com.gaalex.mathcore.fuzzy.operations.FuzzyArithmetic
+import com.gaalex.mathcore.fuzzy.operations.FuzzyLogic
 import com.gaalex.mathcore.generation.FisherDatasetGenerator
 import com.gaalex.mathcore.generation.FisherFuzzyDatasetGenerator
 import com.gaalex.mathcore.generation.GenerationConfig
@@ -16,11 +18,13 @@ import com.gaalex.mathcore.interval.Interval
 import com.project.nonclassicsets.domain.model.AlphaCut
 import com.project.nonclassicsets.domain.model.Cluster
 import com.project.nonclassicsets.domain.model.ClusteringOutcome
+import com.project.nonclassicsets.domain.model.FuzzyCalculation
 import com.project.nonclassicsets.domain.model.FuzzyQuantity
 import com.project.nonclassicsets.domain.model.FuzzyQuantityDraft
 import com.project.nonclassicsets.domain.model.GenerationSettings
 import com.project.nonclassicsets.domain.model.QuantityWithCut
 import com.project.nonclassicsets.domain.model.StopMode
+import com.project.nonclassicsets.domain.model.toFisherValue
 import com.project.nonclassicsets.domain.repository.FuzzyMathRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -32,11 +36,14 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
+private const val LOGIC_PLOT_ALPHA = 0.01
+
 @Inject
 @ContributesBinding(AppScope::class)
 class FuzzyMathRepositoryImpl : FuzzyMathRepository {
     private val clusterer: IntervalClusterer = AgglomerativeClusterer(EndpointIntervalDistance)
     private val generator: FisherDatasetGenerator = FisherFuzzyDatasetGenerator()
+    private val logic = FuzzyLogic()
 
     override suspend fun alphaCuts(
         quantities: List<FuzzyQuantity>,
@@ -69,7 +76,7 @@ class FuzzyMathRepositoryImpl : FuzzyMathRepository {
         xMax: Double,
         pointsCount: Int
     ): List<Double> = withContext(Dispatchers.Default) {
-        val value = FisherFuzzyValue(FisherParameters(k1 = quantity.k1, k2 = quantity.k2))
+        val value = quantity.toFisherValue()
         List(pointsCount) { index ->
             val x = xMin + (xMax - xMin) * index / (pointsCount - 1)
             try {
@@ -134,15 +141,15 @@ class FuzzyMathRepositoryImpl : FuzzyMathRepository {
             }
         }
 
-    private suspend fun tryMathFunction(
+    private suspend fun <T> tryMathFunction(
         first: FuzzyQuantity,
         second: FuzzyQuantity,
-        func: suspend (FuzzyValue, FuzzyValue) -> AlphaLevelFuzzyValue
-    ): Result<AlphaLevelFuzzyValue> {
+        func: suspend (FuzzyValue, FuzzyValue) -> T
+    ): Result<T> = mathResult { func(first.toFisherValue(), second.toFisherValue()) }
+
+    private suspend fun <T> mathResult(calculate: suspend () -> T): Result<T> {
         return try {
-            val firstValue = FisherFuzzyValue(FisherParameters(first.k1, first.k2))
-            val secondValue = FisherFuzzyValue(FisherParameters(second.k1, second.k2))
-            Result.success(func(firstValue, secondValue))
+            Result.success(calculate())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -176,6 +183,29 @@ class FuzzyMathRepositoryImpl : FuzzyMathRepository {
         second: FuzzyQuantity
     ): Result<AlphaLevelFuzzyValue> {
         return tryMathFunction(first, second, FuzzyArithmetic()::divide)
+    }
+
+    override suspend fun intersection(first: FuzzyQuantity, second: FuzzyQuantity) =
+        binaryLogic(first, second, logic::intersection)
+
+    override suspend fun union(first: FuzzyQuantity, second: FuzzyQuantity) =
+        binaryLogic(first, second, logic::union)
+
+    override suspend fun difference(first: FuzzyQuantity, second: FuzzyQuantity) =
+        binaryLogic(first, second, logic::difference)
+
+    override suspend fun complement(value: FuzzyQuantity) = mathResult {
+        val operand = value.toFisherValue()
+        FuzzyCalculation(logic.complement(operand), Interval(0.0, operand.alphaCut(LOGIC_PLOT_ALPHA).right))
+    }
+
+    private suspend fun binaryLogic(
+        first: FuzzyQuantity,
+        second: FuzzyQuantity,
+        operation: (FuzzySet, FuzzySet) -> FuzzySet
+    ): Result<FuzzyCalculation> = tryMathFunction(first, second) { a, b ->
+        val right = maxOf(a.alphaCut(LOGIC_PLOT_ALPHA).right, b.alphaCut(LOGIC_PLOT_ALPHA).right)
+        FuzzyCalculation(operation(a, b), Interval(0.0, right))
     }
 
     private fun AlphaCut.toInterval(): Interval = Interval(left, right)

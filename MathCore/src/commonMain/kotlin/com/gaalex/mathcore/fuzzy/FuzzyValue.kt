@@ -2,7 +2,6 @@ package com.gaalex.mathcore.fuzzy
 
 import com.gaalex.mathcore.interval.Interval
 
-interface FuzzyValue {
-    fun membership(x: Double): Double
+interface FuzzyValue : FuzzySet {
     suspend fun alphaCut(alpha: Double): Interval
 }

@@ -1,7 +1,6 @@
 package com.project.nonclassicsets.presentation.clusteringresult.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,7 +17,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,16 +46,12 @@ import com.project.nonclassicsets.presentation.shared.formatLevel
 import com.project.nonclassicsets.presentation.theme.FuzzyLabTheme
 import com.project.nonclassicsets.presentation.theme.clusterColor
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.coroutines.launch
 import nonclassicsets.shared.generated.resources.Res
 import nonclassicsets.shared.generated.resources.alpha_cuts
 import nonclassicsets.shared.generated.resources.alpha_line
 import nonclassicsets.shared.generated.resources.close
 import nonclassicsets.shared.generated.resources.cluster_short
-import nonclassicsets.shared.generated.resources.membership_functions
-import nonclassicsets.shared.generated.resources.reset_zoom
 import nonclassicsets.shared.generated.resources.result_title
-import nonclassicsets.shared.generated.resources.zoom_hint
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -148,40 +142,9 @@ private fun ChartCard(
     val scale = state.scale
     val scrollState = rememberVicoScrollState()
     val zoomState = rememberVicoZoomState(initialZoom = Zoom.Content)
-    val coroutineScope = rememberCoroutineScope()
 
     FuzzyCard(modifier = modifier) {
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            item(key = "title") {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = ChartCardSpacing),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(Res.string.membership_functions),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.weight(1f))
-                    if (zoomState.value > zoomState.valueRange.start) {
-                        Text(
-                            modifier = Modifier.clickable { coroutineScope.launch { zoomState.zoom(Zoom.Content) } },
-                            text = stringResource(Res.string.reset_zoom),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        Text(
-                            text = stringResource(Res.string.zoom_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
             if (state.isLoading || scale == null) {
                 item(key = "loading") {
                     Box(

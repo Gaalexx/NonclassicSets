@@ -11,6 +11,8 @@
     <string name="add_button">+ Добавить</string>
     <string name="delete_quanities">Удалить</string>
     <string name="calculator">Калькулятор</string>
+    <string name="calculator_arithmetic">Арифметика</string>
+    <string name="calculator_logic">Логика</string>
     <string name="input_value">Введите член множества</string>
 
     <string name="current_set">Текущий набор</string>
@@ -51,10 +53,7 @@
     <string name="error_clustering">Не удалось выполнить кластеризацию.</string>
 
     <string name="result_title">Результат кластеризации</string>
-    <string name="membership_functions">Функции принадлежности</string>
     <string name="alpha_cuts">α-срезы</string>
-    <string name="zoom_hint">Колесо мыши — масштаб, перетаскивание — сдвиг</string>
-    <string name="reset_zoom">Сбросить масштаб</string>
     <string name="summary">Сводка</string>
     <string name="summary_alpha">Уровень α</string>
     <string name="summary_epsilon">Порог ε</string>

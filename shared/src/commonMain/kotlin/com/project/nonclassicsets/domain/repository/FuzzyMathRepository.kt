@@ -2,6 +2,7 @@ package com.project.nonclassicsets.domain.repository
 
 import com.gaalex.mathcore.fuzzy.AlphaLevelFuzzyValue
 import com.project.nonclassicsets.domain.model.ClusteringOutcome
+import com.project.nonclassicsets.domain.model.FuzzyCalculation
 import com.project.nonclassicsets.domain.model.FuzzyQuantity
 import com.project.nonclassicsets.domain.model.FuzzyQuantityDraft
 import com.project.nonclassicsets.domain.model.GenerationSettings
@@ -32,5 +33,9 @@ interface FuzzyMathRepository {
     suspend fun subtract(first: FuzzyQuantity, second: FuzzyQuantity): Result<AlphaLevelFuzzyValue>
     suspend fun multiply(first: FuzzyQuantity, second: FuzzyQuantity): Result<AlphaLevelFuzzyValue>
     suspend fun divide(first: FuzzyQuantity, second: FuzzyQuantity): Result<AlphaLevelFuzzyValue>
+    suspend fun intersection(first: FuzzyQuantity, second: FuzzyQuantity): Result<FuzzyCalculation>
+    suspend fun union(first: FuzzyQuantity, second: FuzzyQuantity): Result<FuzzyCalculation>
+    suspend fun complement(value: FuzzyQuantity): Result<FuzzyCalculation>
+    suspend fun difference(first: FuzzyQuantity, second: FuzzyQuantity): Result<FuzzyCalculation>
 }
 

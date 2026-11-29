@@ -26,8 +26,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.project.nonclassicsets.presentation.calculator.state.CalculatorViewModelState
+import com.project.nonclassicsets.presentation.calculator.ui.FuzzyOperations.LogicalOperation
 import com.project.nonclassicsets.presentation.calculator.ui.FuzzyOperations.RealOperation
 import com.project.nonclassicsets.presentation.calculator.viewmodel.CalculatorViewModel
+import com.project.nonclassicsets.presentation.calculator.viewmodel.CalculatorViewModelCommands
 import com.project.nonclassicsets.presentation.calculator.viewmodel.CalculatorViewModelCommands.ChangeParameters
 import com.project.nonclassicsets.presentation.shared.FuzzyCard
 import com.project.nonclassicsets.presentation.shared.FuzzyTextField
@@ -41,6 +43,8 @@ import dev.zacsweers.metrox.viewmodel.metroViewModel
 import nonclassicsets.shared.generated.resources.Res
 import nonclassicsets.shared.generated.resources.add_default_name
 import nonclassicsets.shared.generated.resources.calculator
+import nonclassicsets.shared.generated.resources.calculator_arithmetic
+import nonclassicsets.shared.generated.resources.calculator_logic
 import nonclassicsets.shared.generated.resources.close
 import nonclassicsets.shared.generated.resources.error_k1
 import nonclassicsets.shared.generated.resources.error_k2
@@ -49,11 +53,18 @@ import nonclassicsets.shared.generated.resources.k1
 import nonclassicsets.shared.generated.resources.k2
 import org.jetbrains.compose.resources.stringResource
 
-private val operations = listOf(
+private val arithmeticOperations = listOf(
     "+" to RealOperation.Plus,
     "−" to RealOperation.Minus,
     "×" to RealOperation.Multiply,
     "÷" to RealOperation.Divide
+)
+
+private val logicalOperations = listOf(
+    "A ∩ B" to LogicalOperation.Intersection,
+    "A ∪ B" to LogicalOperation.Union,
+    "¬A" to LogicalOperation.Complement,
+    "A ∖ B" to LogicalOperation.Difference
 )
 
 @Composable
@@ -62,30 +73,36 @@ fun CalculatorRoot(
     viewModel: CalculatorViewModel = metroViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    CalculatorScreen(state = state, onChangeParameters = viewModel::onEvent, onClose = onClose)
+    CalculatorScreen(state = state, onEvent = viewModel::onEvent, onClose = onClose)
 }
 
 @Composable
 fun CalculatorScreen(
-    state: CalculatorViewModelState = CalculatorViewModelState(),
-    onChangeParameters: (ChangeParameters) -> Unit = {},
+    state: CalculatorViewModelState? = null,
+    onEvent: suspend (CalculatorViewModelCommands) -> Unit = {},
     onClose: () -> Unit = {},
 ) {
     var firstK1 by rememberSaveable { mutableStateOf("") }
     var firstK2 by rememberSaveable { mutableStateOf("") }
     var secondK1 by rememberSaveable { mutableStateOf("") }
     var secondK2 by rememberSaveable { mutableStateOf("") }
-    var operationIndex by rememberSaveable { mutableIntStateOf(0) }
+    var logicMode by rememberSaveable { mutableStateOf(false) }
+    var arithmeticIndex by rememberSaveable { mutableIntStateOf(0) }
+    var logicIndex by rememberSaveable { mutableIntStateOf(0) }
     var membershipInput by rememberSaveable { mutableStateOf("") }
 
+    val operations = if (logicMode) logicalOperations else arithmeticOperations
+    val operationIndex = if (logicMode) logicIndex else arithmeticIndex
+    val operation = operations[operationIndex].second
+    val needsSecondOperand = operation != LogicalOperation.Complement
     val parameters = ChangeParameters(
         firstK1 = firstK1.toDoubleInput(),
         firstK2 = firstK2.toDoubleInput(),
-        secondK1 = secondK1.toDoubleInput(),
-        secondK2 = secondK2.toDoubleInput(),
-        operation = operations[operationIndex].second
+        secondK1 = if (needsSecondOperand) secondK1.toDoubleInput() else null,
+        secondK2 = if (needsSecondOperand) secondK2.toDoubleInput() else null,
+        operation = operation
     )
-    LaunchedEffect(parameters) { onChangeParameters(parameters) }
+    LaunchedEffect(parameters) { onEvent(parameters) }
 
     Column(
         modifier = Modifier.fillMaxSize()
@@ -117,29 +134,40 @@ fun CalculatorScreen(
                     onK1Change = { firstK1 = it },
                     onK2Change = { firstK2 = it }
                 )
-                SegmentedSwitch(
-                    modifier = Modifier.width(200.dp),
-                    options = operations.map { it.first },
-                    selectedIndex = operationIndex,
-                    onSelect = { operationIndex = it }
-                )
-                OperandFields(
-                    modifier = Modifier.weight(1f),
-                    title = stringResource(Res.string.add_default_name, "B"),
-                    k1 = secondK1,
-                    k2 = secondK2,
-                    onK1Change = { secondK1 = it },
-                    onK2Change = { secondK2 = it }
-                )
+                Column(
+                    modifier = Modifier.width(224.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SegmentedSwitch(
+                        options = listOf(
+                            stringResource(Res.string.calculator_arithmetic),
+                            stringResource(Res.string.calculator_logic)
+                        ),
+                        selectedIndex = if (logicMode) 1 else 0,
+                        onSelect = { logicMode = it == 1 }
+                    )
+                    SegmentedSwitch(
+                        options = operations.map { it.first },
+                        selectedIndex = operationIndex,
+                        onSelect = { if (logicMode) logicIndex = it else arithmeticIndex = it }
+                    )
+                }
+                if (needsSecondOperand) {
+                    OperandFields(
+                        modifier = Modifier.weight(1f),
+                        title = stringResource(Res.string.add_default_name, "B"),
+                        k1 = secondK1,
+                        k2 = secondK2,
+                        onK1Change = { secondK1 = it },
+                        onK2Change = { secondK2 = it }
+                    )
+                } else {
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
 
-        val scale = state.resultScale
-        val result = state.result
-        if (result != null && scale != null && state.resultCurve.isNotEmpty() && state.operation == parameters.operation &&
-            state.firstQuantity != null && state.firstQuantity.k1 == parameters.firstK1 && state.firstQuantity.k2 == parameters.firstK2 &&
-            state.secondQuantity != null && state.secondQuantity.k1 == parameters.secondK1 && state.secondQuantity.k2 == parameters.secondK2
-        ) {
+        if (state != null && state.parameters == parameters) {
             FuzzyCard(modifier = Modifier.fillMaxWidth()) {
 
                 Row {
@@ -151,7 +179,7 @@ fun CalculatorScreen(
                                 MaterialTheme.colorScheme.primary
                             )
                         ),
-                        scale = scale,
+                        scale = state.resultScale,
                         alpha = null,
                         alphaLabel = ""
                     )
@@ -164,7 +192,11 @@ fun CalculatorScreen(
                             onValueChange = { membershipInput = it },
                             label = stringResource(Res.string.input_value)
                         )
-                        val membership = membershipInput.toDoubleInput()?.let(result::membership)
+                        val membership = try {
+                            membershipInput.toDoubleInput()?.let(state.result::membership)
+                        } catch (_: ArithmeticException) {
+                            null
+                        }
                         Text(
                             text = membership?.toString().orEmpty()
                         )
