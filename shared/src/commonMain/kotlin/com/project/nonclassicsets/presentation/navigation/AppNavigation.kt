@@ -13,6 +13,7 @@ import androidx.savedstate.serialization.SavedStateConfiguration
 import com.project.nonclassicsets.presentation.adddialog.ui.AddQuantityDialogRoot
 import com.project.nonclassicsets.presentation.calculator.ui.CalculatorRoot
 import com.project.nonclassicsets.presentation.clusteringresult.ui.ClusteringResultRoot
+import com.project.nonclassicsets.presentation.clusteringresult.ui.ProbabilityScatterRoot
 import com.project.nonclassicsets.presentation.generatedialog.ui.GenerateDialogRoot
 import com.project.nonclassicsets.presentation.workingset.ui.WorkingSetRoot
 import kotlinx.serialization.modules.SerializersModule
@@ -24,6 +25,7 @@ private val navConfiguration = SavedStateConfiguration {
             subclass(ScreenTypes.WorkingSet::class, ScreenTypes.WorkingSet.serializer())
             subclass(ScreenTypes.Calculator::class, ScreenTypes.Calculator.serializer())
             subclass(ScreenTypes.ClusteringResult::class, ScreenTypes.ClusteringResult.serializer())
+            subclass(ScreenTypes.ProbabilityScatter::class, ScreenTypes.ProbabilityScatter.serializer())
             subclass(ScreenTypes.GenerateQuantities::class, ScreenTypes.GenerateQuantities.serializer())
             subclass(ScreenTypes.AddQuantity::class, ScreenTypes.AddQuantity.serializer())
         }
@@ -46,7 +48,13 @@ fun AppNavigation() {
             CalculatorRoot(onClose = { navBackStack.removeLastOrNull() })
         }
         entry<ScreenTypes.ClusteringResult> {
-            ClusteringResultRoot(onClose = { navBackStack.removeLastOrNull() })
+            ClusteringResultRoot(
+                onClose = { navBackStack.removeLastOrNull() },
+                onOpenScatter = { navBackStack.add(ScreenTypes.ProbabilityScatter) }
+            )
+        }
+        entry<ScreenTypes.ProbabilityScatter> {
+            ProbabilityScatterRoot(onBack = { navBackStack.removeLastOrNull() })
         }
         entry<ScreenTypes.GenerateQuantities>(metadata = DialogSceneStrategy.dialog()) {
             GenerateDialogRoot(onDismiss = { navBackStack.removeLastOrNull() })

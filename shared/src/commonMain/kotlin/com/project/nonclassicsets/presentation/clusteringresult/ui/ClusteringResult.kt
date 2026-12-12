@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +33,6 @@ import com.patrykandpatrick.vico.compose.cartesian.rememberVicoZoomState
 import com.project.nonclassicsets.domain.model.AlphaCut
 import com.project.nonclassicsets.domain.model.Cluster
 import com.project.nonclassicsets.domain.model.ClusteringOutcome
-import com.project.nonclassicsets.domain.model.DistributionFilter
 import com.project.nonclassicsets.domain.model.FuzzyQuantity
 import com.project.nonclassicsets.domain.model.QuantityWithCut
 import com.project.nonclassicsets.domain.model.StopMode
@@ -41,6 +41,7 @@ import com.project.nonclassicsets.presentation.clusteringresult.state.ResultCurv
 import com.project.nonclassicsets.presentation.clusteringresult.state.ResultRow
 import com.project.nonclassicsets.presentation.clusteringresult.viewmodel.ClusteringResultViewModel
 import com.project.nonclassicsets.presentation.shared.FuzzyCard
+import com.project.nonclassicsets.presentation.shared.PrimaryButton
 import com.project.nonclassicsets.presentation.shared.SecondaryButton
 import com.project.nonclassicsets.presentation.shared.SegmentedSwitch
 import com.project.nonclassicsets.presentation.shared.chart.AlphaCutBar
@@ -66,18 +67,21 @@ import nonclassicsets.shared.generated.resources.result_selection_count
 import nonclassicsets.shared.generated.resources.result_selection_empty
 import nonclassicsets.shared.generated.resources.result_title
 import nonclassicsets.shared.generated.resources.result_tuning_mode
+import nonclassicsets.shared.generated.resources.scatter_open
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun ClusteringResultRoot(
     onClose: () -> Unit = {},
-    viewModel: ClusteringResultViewModel = metroViewModel()
+    viewModel: ClusteringResultViewModel = metroViewModel(),
+    onOpenScatter: () -> Unit = {},
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
 
     ClusteringResult(
         state = state,
-        onClose = onClose
+        onClose = onClose,
+        onOpenScatter = onOpenScatter
     )
 }
 
@@ -85,6 +89,7 @@ fun ClusteringResultRoot(
 fun ClusteringResult(
     state: ClusteringResultViewModelState,
     onClose: () -> Unit = {},
+    onOpenScatter: () -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -117,6 +122,7 @@ fun ClusteringResult(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.weight(1f))
+                PrimaryButton(text = stringResource(Res.string.scatter_open), onClick = onOpenScatter)
                 SecondaryButton(text = stringResource(Res.string.close), onClick = onClose)
             }
 
@@ -151,11 +157,8 @@ private fun ChartCard(
     outcome: ClusteringOutcome,
 ) {
     val scale = state.scale
-    var fineTuning by remember(outcome) { mutableStateOf(false) }
-    var input by remember(outcome) { mutableStateOf(DistributionFilterInput()) }
-    var appliedFilter by remember(outcome) { mutableStateOf<DistributionFilter?>(null) }
-    var showSubset by remember(outcome) { mutableStateOf(false) }
-    val selection = remember(outcome, appliedFilter) { appliedFilter?.applyTo(outcome) }
+    var tuning by rememberSerializable(outcome) { mutableStateOf(DistributionTuningState()) }
+    val selection = remember(outcome, tuning.applied) { tuning.applied?.toFilterOrNull()?.applyTo(outcome) }
     val curves = remember(state.curves) { state.curves.map { it.asChartCurve() } }
     val subset = remember(state.rows, state.curves, selection) {
         selection?.let { result ->
@@ -174,7 +177,7 @@ private fun ChartCard(
             val viewport = remember(scale) { ChartViewport(scale) }
             MembershipChart(
                 modifier = Modifier.fillMaxWidth().padding(end = AlphaCutsBoundsWidth),
-                curves = if (fineTuning && showSubset && subset != null) subset else curves,
+                curves = if (tuning.fineTuning && tuning.showSubset && subset != null) subset else curves,
                 scale = scale,
                 alpha = outcome.alpha,
                 alphaLabel = stringResource(Res.string.result_alpha_line, outcome.alpha.formatLevel()),
@@ -184,26 +187,25 @@ private fun ChartCard(
                 viewport = viewport
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (fineTuning) {
+                if (tuning.fineTuning) {
                     val listState = rememberLazyListState()
                     ResultList(state = listState) {
                         if (subset != null) {
                             item(key = "comparison") {
                                 SelectionComparison(
-                                    selected = showSubset,
+                                    selected = tuning.showSubset,
                                     count = subset.size,
                                     total = curves.size,
-                                    onSelect = { showSubset = it }
+                                    onSelect = { tuning = tuning.copy(showSubset = it) }
                                 )
                             }
                         }
                         item(key = "filter") {
                             DistributionFilterControls(
-                                input = input,
-                                onInputChange = { input = it },
+                                input = tuning.input,
+                                onInputChange = { tuning = tuning.copy(input = it) },
                                 onApply = {
-                                    appliedFilter = it
-                                    showSubset = true
+                                    tuning = tuning.copy(applied = tuning.input, showSubset = true)
                                     listState.requestScrollToItem(0)
                                 }
                             )
@@ -216,8 +218,8 @@ private fun ChartCard(
         }
         SegmentedSwitch(
             options = listOf(stringResource(Res.string.alpha_cuts), stringResource(Res.string.result_tuning_mode)),
-            selectedIndex = if (fineTuning) 1 else 0,
-            onSelect = { fineTuning = it == 1 }
+            selectedIndex = if (tuning.fineTuning) 1 else 0,
+            onSelect = { tuning = tuning.copy(fineTuning = it == 1) }
         )
     }
 }

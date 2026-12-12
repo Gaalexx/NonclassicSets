@@ -25,6 +25,7 @@ import com.project.nonclassicsets.domain.model.GenerationSettings
 import com.project.nonclassicsets.domain.model.QuantityWithCut
 import com.project.nonclassicsets.domain.model.StopMode
 import com.project.nonclassicsets.domain.model.toFisherValue
+import com.project.nonclassicsets.domain.model.toInterval
 import com.project.nonclassicsets.domain.repository.FuzzyMathRepository
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -207,6 +208,4 @@ class FuzzyMathRepositoryImpl : FuzzyMathRepository {
         val right = maxOf(a.alphaCut(LOGIC_PLOT_ALPHA).right, b.alphaCut(LOGIC_PLOT_ALPHA).right)
         FuzzyCalculation(operation(a, b), Interval(0.0, right))
     }
-
-    private fun AlphaCut.toInterval(): Interval = Interval(left, right)
 }

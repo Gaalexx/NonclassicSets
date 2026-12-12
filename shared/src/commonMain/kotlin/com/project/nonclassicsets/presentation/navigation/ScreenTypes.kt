@@ -15,6 +15,9 @@ sealed class ScreenTypes : NavKey {
     data object ClusteringResult : ScreenTypes()
 
     @Serializable
+    data object ProbabilityScatter : ScreenTypes()
+
+    @Serializable
     data object GenerateQuantities : ScreenTypes()
 
     @Serializable

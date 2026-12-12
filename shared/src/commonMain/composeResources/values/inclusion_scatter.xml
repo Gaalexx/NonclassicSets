@@ -1,0 +1,14 @@
+<resources>
+    <string name="scatter_open">Точечная диаграмма</string>
+    <string name="scatter_title">Вероятность вхождения</string>
+    <string name="scatter_back">К результатам</string>
+    <string name="scatter_x_axis">Ширина α-среза</string>
+    <string name="scatter_y_axis">Вероятность, P</string>
+    <string name="scatter_description">По горизонтали — ширина α-среза, по вертикали — вероятность вхождения от 0 до 1. Всего точек: %1$d.</string>
+    <string name="scatter_alpha_mode">α = %1$s</string>
+    <string name="scatter_custom_mode">Свой порог</string>
+    <string name="scatter_custom_threshold">Порог вероятности</string>
+    <string name="scatter_threshold_error">Введите число от 0 до 1 включительно.</string>
+    <string name="scatter_count">%1$d из %2$d выше порога</string>
+    <string name="scatter_empty">В результате кластеризации нет точек.</string>
+</resources>

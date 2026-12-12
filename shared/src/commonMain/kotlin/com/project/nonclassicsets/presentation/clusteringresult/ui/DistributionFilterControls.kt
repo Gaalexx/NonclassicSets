@@ -19,6 +19,7 @@ import com.project.nonclassicsets.presentation.shared.FuzzyTextField
 import com.project.nonclassicsets.presentation.shared.PrimaryButton
 import com.project.nonclassicsets.presentation.shared.SegmentedSwitch
 import com.project.nonclassicsets.presentation.shared.toDoubleInput
+import kotlinx.serialization.Serializable
 import nonclassicsets.shared.generated.resources.Res
 import nonclassicsets.shared.generated.resources.tuning_alpha2
 import nonclassicsets.shared.generated.resources.tuning_apply
@@ -36,6 +37,7 @@ import nonclassicsets.shared.generated.resources.tuning_right
 import nonclassicsets.shared.generated.resources.tuning_weighted_length
 import org.jetbrains.compose.resources.stringResource
 
+@Serializable
 internal data class DistributionFilterInput(
     val criterion: DistributionCriterion = DistributionCriterion.LENGTH,
     val position: CutPosition = CutPosition.MIDPOINT,
@@ -47,6 +49,14 @@ internal data class DistributionFilterInput(
         return DistributionFilter(criterion, position, direction, alpha2)
     }
 }
+
+@Serializable
+internal data class DistributionTuningState(
+    val fineTuning: Boolean = false,
+    val input: DistributionFilterInput = DistributionFilterInput(),
+    val applied: DistributionFilterInput? = null,
+    val showSubset: Boolean = false,
+)
 
 private val DistributionCriterion.label
     get() = when (this) {
@@ -66,7 +76,7 @@ private val CutPosition.label
 internal fun DistributionFilterControls(
     input: DistributionFilterInput,
     onInputChange: (DistributionFilterInput) -> Unit,
-    onApply: (DistributionFilter) -> Unit,
+    onApply: () -> Unit,
 ) {
     val filter = input.toFilterOrNull()
     Column(
@@ -118,7 +128,7 @@ internal fun DistributionFilterControls(
             PrimaryButton(
                 text = stringResource(Res.string.tuning_apply),
                 enabled = filter != null,
-                onClick = { filter?.let(onApply) }
+                onClick = onApply
             )
         }
     }
